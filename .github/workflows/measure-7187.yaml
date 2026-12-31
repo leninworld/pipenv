@@ -11,9 +11,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [before, after, execv]
+        variant: [before, absolute, after, execv]
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -26,13 +28,14 @@ jobs:
           echo "$VIRTUAL_ENV/bin" >> "$GITHUB_PATH"
           python -m pip install --upgrade pip setuptools wheel
           python -m pip install -e ".[tests,dev]" coverage pytest-cov pytz semver parse pyyaml
-          python -m pip list | grep -i cov
+          python -m pip freeze --exclude-editable
       - name: Measure the checkout
         run: bash .github/measure.sh "$PWD/.github/unit-coverage-${{ matrix.variant }}.ini" "$RUNNER_TEMP/reports/current"
       - uses: actions/checkout@v6
         with:
           ref: bede693beca3b9fb31fb375690d3eb3a8b0eb22d
           path: coverage-base
+          persist-credentials: false
       - name: Measure a second checkout inside the first
         working-directory: coverage-base
         run: |

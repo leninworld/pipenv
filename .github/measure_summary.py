@@ -1,5 +1,6 @@
 import json
 import sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 for name in sys.argv[1:]:
@@ -14,3 +15,8 @@ for name in sys.argv[1:]:
           "leftover:", (d / "leftover.txt").read_text().split())
     r = data["files"]["pipenv/routines/requirements.py"]["summary"]
     print("  requirements.py", r["covered_lines"], "of", r["num_statements"])
+
+    suite = ET.parse(d / "junit.xml").find("testsuite")
+    print("  tests", {k: suite.attrib[k] for k in ("tests", "failures", "errors", "skipped")})
+    if (d / "status.txt").read_text().strip() != "0":
+        sys.exit("pytest failed: these numbers are not comparable")
