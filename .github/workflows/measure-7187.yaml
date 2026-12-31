@@ -43,6 +43,7 @@ jobs:
           python -m pip install --no-deps -e .
           bash ../.github/measure.sh "$PWD/../.github/unit-coverage-${{ matrix.variant }}.ini" "$RUNNER_TEMP/reports/base"
       - name: Summary
+        shell: bash
         if: ${{ !cancelled() }}
         run: python .github/measure_summary.py "$RUNNER_TEMP/reports/current" "$RUNNER_TEMP/reports/base" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
