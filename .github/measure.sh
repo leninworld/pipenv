@@ -8,7 +8,7 @@ start=$SECONDS
 status=0
 python -m pytest tests/unit -q --override-ini="addopts=-ra" \
   --junitxml="$report/junit.xml" --cov --cov-config="$config" \
-  --cov-report="json:$report/coverage.json" || status=$?
+  --cov-report="json:$report/coverage.json" --cov-report="html:$report/html" || status=$?
 echo "$((SECONDS - start))" > "$report/seconds.txt"
 echo "$status" > "$report/status.txt"
 find . -maxdepth 1 -name '.coverage*' > "$report/leftover.txt"

@@ -50,5 +50,8 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           name: reports-${{ matrix.variant }}
-          path: ${{ runner.temp }}/reports
+          path: |
+            ${{ runner.temp }}/reports/*/*.json
+            ${{ runner.temp }}/reports/*/*.xml
+            ${{ runner.temp }}/reports/*/*.txt
           retention-days: 7
