@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [before, absolute, after, execv]
+        variant: [run1, run2]
     steps:
       - uses: actions/checkout@v6
         with:
@@ -27,10 +27,10 @@ jobs:
           echo "VIRTUAL_ENV=$VIRTUAL_ENV" >> "$GITHUB_ENV"
           echo "$VIRTUAL_ENV/bin" >> "$GITHUB_PATH"
           python -m pip install --upgrade pip setuptools wheel
-          python -m pip install -e ".[tests,dev]" coverage pytest-cov pytz semver parse pyyaml
+          python -m pip install -e ".[tests,dev]" "coverage>=7.10.6" "pytest-cov>=7" pytz semver parse pyyaml
           python -m pip freeze --exclude-editable
       - name: Measure the checkout
-        run: bash .github/measure.sh "$PWD/.github/unit-coverage-${{ matrix.variant }}.ini" "$RUNNER_TEMP/reports/current"
+        run: bash .github/unit-coverage.sh "$RUNNER_TEMP/reports/current"
       - uses: actions/checkout@v6
         with:
           ref: bede693beca3b9fb31fb375690d3eb3a8b0eb22d
@@ -41,7 +41,7 @@ jobs:
         run: |
           git submodule update --init tests/pypi
           python -m pip install --no-deps -e .
-          bash ../.github/measure.sh "$PWD/../.github/unit-coverage-${{ matrix.variant }}.ini" "$RUNNER_TEMP/reports/base"
+          bash ../.github/unit-coverage.sh "$RUNNER_TEMP/reports/base"
       - name: Summary
         shell: bash
         if: ${{ !cancelled() }}
@@ -51,7 +51,5 @@ jobs:
         with:
           name: reports-${{ matrix.variant }}
           path: |
-            ${{ runner.temp }}/reports/*/*.json
-            ${{ runner.temp }}/reports/*/*.xml
-            ${{ runner.temp }}/reports/*/*.txt
+            ${{ runner.temp }}/reports
           retention-days: 7
