@@ -1,0 +1,50 @@
+name: Measure subprocess coverage
+on:
+  push:
+    branches: [measure-7187]
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [before, after, execv]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Prepare unit tests
+        run: |
+          git submodule update --init tests/pypi
+          python -m venv "$RUNNER_TEMP/coverage-env"
+          source "$RUNNER_TEMP/coverage-env/bin/activate"
+          echo "VIRTUAL_ENV=$VIRTUAL_ENV" >> "$GITHUB_ENV"
+          echo "$VIRTUAL_ENV/bin" >> "$GITHUB_PATH"
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install -e ".[tests,dev]" coverage pytest-cov pytz semver parse pyyaml
+          python -m pip list | grep -i cov
+      - name: Measure the checkout
+        run: bash .github/measure.sh "$PWD/.github/unit-coverage-${{ matrix.variant }}.ini" "$RUNNER_TEMP/reports/current"
+      - uses: actions/checkout@v6
+        with:
+          ref: bede693beca3b9fb31fb375690d3eb3a8b0eb22d
+          path: coverage-base
+      - name: Measure a second checkout inside the first
+        working-directory: coverage-base
+        run: |
+          git submodule update --init tests/pypi
+          python -m pip install --no-deps -e .
+          bash ../.github/measure.sh "$PWD/../.github/unit-coverage-${{ matrix.variant }}.ini" "$RUNNER_TEMP/reports/base"
+      - name: Summary
+        if: ${{ !cancelled() }}
+        run: python .github/measure_summary.py "$RUNNER_TEMP/reports/current" "$RUNNER_TEMP/reports/base" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: reports-${{ matrix.variant }}
+          path: ${{ runner.temp }}/reports
+          retention-days: 7
